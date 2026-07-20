@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Absensi Karyawan</title>
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-hover: #4338CA;
+            --success: #10B981;
+            --danger: #EF4444;
+            --bg: #F9FAFB;
+            --card: #FFFFFF;
+            --text: #1F2937;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: var(--card);
+            width: 100%;
+            max-width: 480px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            overflow: hidden;
+            padding: 24px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 6px;
+            color: var(--primary);
+        }
+
+        p.subtitle {
+            color: #6B7280;
+            font-size: 0.85rem;
+            margin-bottom: 20px;
+        }
+
+        /* Form Input Styling */
+        .form-group {
+            text-align: left;
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 6px;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #D1D5DB;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+            background-color: #FFF;
+        }
+
+        select:focus, input:focus {
+            border-color: var(--primary);
+        }
+
+        .camera-box {
+            position: relative;
+            width: 100%;
+            height: 280px;
+            background-color: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        video, canvas, #photo-preview {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        #photo-preview {
+            display: none;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: white;
+        }
+
+        .btn-in { background-color: var(--primary); }
+        .btn-in:hover { background-color: var(--primary-hover); }
+
+        .btn-out { background-color: var(--danger); }
+        .btn-out:hover { background-color: #DC2626; }
+
+        button:disabled {
+            background-color: #D1D5DB;
+            cursor: not-allowed;
+        }
+
+        .status-box {
+            background-color: #F3F4F6;
+            padding: 16px;
+            border-radius: 8px;
+            text-align: left;
+            font-size: 0.85rem;
+            display: none;
+            line-height: 1.6;
+        }
+
+        .status-box strong { color: #374151; }
+
+        .greeting {
+            margin-top: 16px;
+            padding: 16px;
+            background-color: #D1FAE5;
+            color: #065F46;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Absensi Karyawan</h1>
+    <p class="subtitle">Lengkapi identitas, pastikan wajah jelas & GPS aktif</p>
+
+    <!-- INPUT IDENTITAS -->
+    <div class="form-group">
+        <label for="namaKaryawan">Nama Karyawan:</label>
+        <select id="namaKaryawan" onchange="autoFillID()">
+            <option value="" data-id="">-- Pilih Nama Anda --</option>
+            <option value="Budi Santoso" data-id="EMP-1001">Budi Santoso</option>
+            <option value="Siti Aminah" data-id="EMP-1002">Siti Aminah</option>
+            <option value="Rendi Pratama" data-id="EMP-1003">Rendi Pratama</option>
+            <!-- Tambahkan nama karyawan lain di sini -->
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label for="idKaryawan">NIK / ID Karyawan:</label>
+        <input type="text" id="idKaryawan" readonly placeholder="Otomatis terisi...">
+    </div>
+
+    <!-- KAMERA -->
+    <div class="camera-box">
+        <video id="video" autoplay playsinline></video>
+        <img id="photo-preview" alt="Hasil Foto Absen">
+    </div>
+    <canvas id="canvas" style="display:none;"></canvas>
+
+    <!-- TOMBOL AKSI -->
+    <div class="btn-group">
+        <button id="btnIn" class="btn-in" onclick="prosesAbsen('masuk')">Absen Masuk</button>
+        <button id="btnOut" class="btn-out" onclick="prosesAbsen('pulang')" disabled>Absen Pulang</button>
+    </div>
+
+    <!-- STATUS INFO -->
+    <div id="statusBox" class="status-box">
+        <p><strong>Nama:</strong> <span id="nameDisplay">-</span> (<span id="idDisplay">-</span>)</p>
+        <p><strong>Status:</strong> <span id="statusType">-</span></p>
+        <p><strong>Waktu:</strong> <span id="timeDisplay">-</span></p>
+        <p><strong>Lokasi (GPS):</strong> <span id="locationDisplay">Mengambil lokasi...</span></p>
+        <p id="durationRow" style="display:none;"><strong>Durasi Kerja:</strong> <span id="durationDisplay">-</span></p>
+    </div>
+
+    <!-- PESAN APRESIASI -->
+    <div id="greetingBox" class="greeting">
+        🌟 <strong>Terima kasih sudah bersemangat dan memberikan yang terbaik hari ini!</strong><br>
+        Selamat beristirahat dengan tenang, jaga kesehatan, dan ditunggu kehadirannya kembali esok hari dengan senyuman! 😊✨
+    </div>
+</div>
+
+<script>
+    // GANTI string di bawah ini dengan URL Web App dari Google Apps Script kamu!
+    const SCRIPT_URL = "https://script.google.com/macros/s/XXXXX-GANTI-DENGAN-URL-KAMU/exec";
+
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const photoPreview = document.getElementById('photo-preview');
+    const statusBox = document.getElementById('statusBox');
+    const greetingBox = document.getElementById('greetingBox');
+    const btnIn = document.getElementById('btnIn');
+    const btnOut = document.getElementById('btnOut');
+    
+    const inputNama = document.getElementById('namaKaryawan');
+    const inputId = document.getElementById('idKaryawan');
+
+    let waktuMasuk = null;
+
+    // Auto-fill ID saat nama dipilih dari dropdown
+    function autoFillID() {
+        const selectedOption = inputNama.options[inputNama.selectedIndex];
+        inputId.value = selectedOption.getAttribute('data-id') || "";
+    }
+
+    // 1. Aktifkan Kamera
+    async function initCamera() {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+            video.srcObject = stream;
+        } catch (err) {
+            alert("Gagal mengakses kamera. Pastikan izin kamera sudah diberikan!");
+            console.error(err);
+        }
+    }
+
+    // 2. Fungsi Ambil Foto
+    function ambilFoto() {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+        return canvas.toDataURL('image/jpeg');
+    }
+
+    // 3. Fungsi Ambil Lokasi GPS
+    function ambilLokasi() {
+        return new Promise((resolve, reject) => {
+            if (!navigator.geolocation) {
+                reject("GPS tidak didukung di browser ini.");
+            }
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    resolve({
+                        lat: position.coords.latitude.toFixed(6),
+                        lng: position.coords.longitude.toFixed(6)
+                    });
+                },
+                (error) => reject("Gagal mengambil lokasi. Aktifkan GPS Anda!"),
+                { enableHighAccuracy: true }
+            );
+        });
+    }
+
+    // 4. Hitung Durasi Kerja
+    function hitungDurasi(masuk, pulang) {
+        const selisihMs = pulang - masuk;
+        const jam = Math.floor(selisihMs / (1000 * 60 * 60));
+        const menit = Math.floor((selisihMs % (1000 * 60 * 60)) / (1000 * 60));
+        const detik = Math.floor((selisihMs % (1000 * 60)) / 1000);
+        return `${jam} Jam, ${menit} Menit, ${detik} Detik`;
+    }
+
+    // 5. Proses Absensi Utama
+    async function prosesAbsen(tipe) {
+        const nama = inputNama.value;
+        const idKaryawan = inputId.value;
+
+        // Validasi identitas wajib diisi
+        if (!nama) {
+            alert("Silakan pilih Nama Karyawan terlebih dahulu!");
+            inputNama.focus();
+            return;
+        }
+
+        const tombol = tipe === 'masuk' ? btnIn : btnOut;
+        tombol.disabled = true;
+        tombol.innerText = "Mengirim Data...";
+
+        try {
+            const fotoData = ambilFoto();
+            const lokasi = await ambilLokasi();
+            const waktuSekarang = new Date();
+            let durasiKerja = "-";
+
+            if (tipe === 'pulang' && waktuMasuk) {
+                durasiKerja = hitungDurasi(waktuMasuk, waktuSekarang);
+            }
+
+            // --- PROSES KIRIM DATA KE GOOGLE SHEETS ---
+            const payload = {
+                id: idKaryawan,
+                nama: nama,
+                waktu: waktuSekarang.toLocaleString('id-ID'),
+                tipe: tipe.toUpperCase(),
+                lat: lokasi.lat,
+                lng: lokasi.lng,
+                durasi: durasiKerja,
+                foto: fotoData
+            };
+
+            await fetch(SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            // ------------------------------------------
+
+            // Update UI setelah data berhasil dikirim
+            video.style.display = "none";
+            photoPreview.src = fotoData;
+            photoPreview.style.display = "block";
+            
+            statusBox.style.display = "block";
+            document.getElementById('nameDisplay').innerText = nama;
+            document.getElementById('idDisplay').innerText = idKaryawan;
+            document.getElementById('statusType').innerText = tipe.toUpperCase();
+            document.getElementById('timeDisplay').innerText = waktuSekarang.toLocaleTimeString('id-ID');
+            document.getElementById('locationDisplay').innerText = `Lat: ${lokasi.lat}, Lng: ${lokasi.lng}`;
+
+            if (tipe === 'masuk') {
+                waktuMasuk = waktuSekarang;
+                btnOut.disabled = false;
+                btnIn.style.display = "none";
+                btnOut.innerText = "Absen Pulang";
+                
+                // Refresh setelah 3 detik
+                setTimeout(() => {
+                    video.style.display = "block";
+                    photoPreview.style.display = "none";
+                }, 3000);
+
+            } else if (tipe === 'pulang') {
+                document.getElementById('durationRow').style.display = "block";
+                document.getElementById('durationDisplay').innerText = durasiKerja;
+                greetingBox.style.display = "block";
+                btnOut.style.display = "none";
+            }
+
+        } catch (error) {
+            alert("Gagal melakukan absensi: " + error);
+            tombol.disabled = false;
+            tombol.innerText = tipe === 'masuk' ? "Absen Masuk" : "Absen Pulang";
+        }
+    }
+
+    // Jalankan kamera saat halaman dimuat
+    initCamera();
+</script>
+</body>
+</html>
